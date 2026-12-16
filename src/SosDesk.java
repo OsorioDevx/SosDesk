@@ -43,7 +43,30 @@ public class SosDesk {
                     return;
             }
 
+            System.out.println();
+            System.out.print("Quantos funcionários foram afetados? ");
+            if (!scanner.hasNextInt()) {
+                System.out.println("Quantidade inválida. Digite um número inteiro maior que zero.");
+                return;
+            }
+
+            int funcionariosAfetados = scanner.nextInt();
+            if (funcionariosAfetados <= 0) {
+                System.out.println("Quantidade inválida. Digite um número inteiro maior que zero.");
+                return;
+            }
+
+            String prioridade = funcionariosAfetados >= 10 ? "URGENTE" : "NORMAL";
+
+            System.out.println();
+            System.out.println("================================");
+            System.out.println("       CHAMADO REGISTRADO");
+            System.out.println("================================");
+            System.out.println();
             System.out.println("Categoria: " + categoria);
+            System.out.println("Funcionários afetados: " + funcionariosAfetados);
+            System.out.println("Prioridade: " + prioridade);
+            System.out.println("Status: Aguardando atendimento");
         }
     }
 }
