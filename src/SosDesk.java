@@ -22,7 +22,28 @@ public class SosDesk {
             }
 
             int opcao = scanner.nextInt();
-            System.out.println("Opção recebida: " + opcao);
+            String categoria;
+
+            switch (opcao) {
+                case 1:
+                    categoria = "Hardware";
+                    break;
+                case 2:
+                    categoria = "Software";
+                    break;
+                case 3:
+                    categoria = "Internet";
+                    break;
+                case 4:
+                    categoria = "Acesso e permissões";
+                    break;
+                default:
+                    System.out.println("Erro: categoria inexistente.");
+                    System.out.println("Escolha uma opção entre 1 e 4.");
+                    return;
+            }
+
+            System.out.println("Categoria: " + categoria);
         }
     }
 }
