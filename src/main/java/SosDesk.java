@@ -1,18 +1,14 @@
 import java.util.Scanner;
 
 public class SosDesk {
+    private static final String HARDWARE = "Hardware";
+    private static final String SOFTWARE = "Software";
+    private static final String INTERNET = "Internet";
+    private static final String ACESSO_E_PERMISSOES = "Acesso e permissões";
+    private static final int LIMIAR_DE_URGENCIA = 10;
+
     public static void main(String[] args) {
-        System.out.println("================================");
-        System.out.println("       SOSDESK SYSTEM");
-        System.out.println("================================");
-        System.out.println();
-        System.out.println("Selecione a categoria do problema:");
-        System.out.println();
-        System.out.println("1 - Hardware");
-        System.out.println("2 - Software");
-        System.out.println("3 - Internet");
-        System.out.println("4 - Acesso e permissões");
-        System.out.println();
+        exibirMenu();
 
         try (Scanner scanner = new Scanner(System.in)) {
             String categoria = lerCategoria(scanner);
@@ -21,23 +17,25 @@ public class SosDesk {
             }
 
             System.out.println();
-            Integer funcionariosAfetados = lerQuantidade(scanner);
+            Integer funcionariosAfetados = lerQuantidadeDeFuncionarios(scanner);
             if (funcionariosAfetados == null) {
                 return;
             }
 
-            String prioridade = funcionariosAfetados >= 10 ? "URGENTE" : "NORMAL";
-
-            System.out.println();
-            System.out.println("================================");
-            System.out.println("       CHAMADO REGISTRADO");
-            System.out.println("================================");
-            System.out.println();
-            System.out.println("Categoria: " + categoria);
-            System.out.println("Funcionários afetados: " + funcionariosAfetados);
-            System.out.println("Prioridade: " + prioridade);
-            System.out.println("Status: Aguardando atendimento");
+            String prioridade = funcionariosAfetados >= LIMIAR_DE_URGENCIA ? "URGENTE" : "NORMAL";
+            exibirResumo(categoria, funcionariosAfetados, prioridade);
         }
+    }
+
+    private static void exibirMenu() {
+        exibirCabecalho("SOSDESK SYSTEM");
+        System.out.println("Selecione a categoria do problema:");
+        System.out.println();
+        System.out.println("1 - " + HARDWARE);
+        System.out.println("2 - " + SOFTWARE);
+        System.out.println("3 - " + INTERNET);
+        System.out.println("4 - " + ACESSO_E_PERMISSOES);
+        System.out.println();
     }
 
     private static String lerCategoria(Scanner scanner) {
@@ -51,16 +49,16 @@ public class SosDesk {
             String categoria;
             switch (opcao) {
                 case 1:
-                    categoria = "Hardware";
+                    categoria = HARDWARE;
                     break;
                 case 2:
-                    categoria = "Software";
+                    categoria = SOFTWARE;
                     break;
                 case 3:
-                    categoria = "Internet";
+                    categoria = INTERNET;
                     break;
                 case 4:
-                    categoria = "Acesso e permissões";
+                    categoria = ACESSO_E_PERMISSOES;
                     break;
                 default:
                     System.out.println("Erro: categoria inexistente.");
@@ -72,7 +70,7 @@ public class SosDesk {
         }
     }
 
-    private static Integer lerQuantidade(Scanner scanner) {
+    private static Integer lerQuantidadeDeFuncionarios(Scanner scanner) {
         while (true) {
             Integer quantidade = lerInteiro(scanner, "Quantos funcionários foram afetados? ",
                     "Quantidade inválida. Digite um número inteiro maior que zero.");
@@ -88,7 +86,23 @@ public class SosDesk {
         }
     }
 
-    private static Integer lerInteiro(Scanner scanner, String pergunta, String mensagemInvalida) {
+    private static void exibirResumo(String categoria, int funcionariosAfetados, String prioridade) {
+        System.out.println();
+        exibirCabecalho("CHAMADO REGISTRADO");
+        System.out.println("Categoria: " + categoria);
+        System.out.println("Funcionários afetados: " + funcionariosAfetados);
+        System.out.println("Prioridade: " + prioridade);
+        System.out.println("Status: Aguardando atendimento");
+    }
+
+    private static void exibirCabecalho(String titulo) {
+        System.out.println("================================");
+        System.out.println("       " + titulo);
+        System.out.println("================================");
+        System.out.println();
+    }
+
+    private static Integer lerInteiro(Scanner scanner, String pergunta, String mensagemDeErro) {
         while (true) {
             System.out.print(pergunta);
             if (!scanner.hasNextLine()) {
@@ -100,7 +114,7 @@ public class SosDesk {
             try {
                 return Integer.parseInt(entrada);
             } catch (NumberFormatException e) {
-                System.out.println(mensagemInvalida);
+                System.out.println(mensagemDeErro);
             }
         }
     }
