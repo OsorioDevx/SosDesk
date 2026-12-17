@@ -69,4 +69,12 @@ A janela passou a salvar apenas o último chamado em um arquivo local com a desc
 
 O formulário ganhou uma lista opcional com RH, Financeiro, Administrativo, Marketing, Diretoria e Comercial. O valor selecionado é salvo com o chamado e reaparece no resumo ao reabrir a janela. O setor ficou no fim do formato de gravação para que arquivos anteriores continuem sendo lidos. O resumo exibe **Não informado** quando o usuário deixa o campo em branco ou abre um chamado salvo antes dessa mudança.
 
-Os testes conferiram as seis opções da lista, a exibição e a recuperação do setor selecionado, o registro sem setor e a leitura de um arquivo anterior com anexo. A suíte passou para **37 testes aprovados**. Na atualização deste diário, o Maven executou novamente os 24 casos do terminal, os 11 casos de validação e persistência e os 2 casos da interface Swing em modo *headless*. Todos passaram, com zero falhas, zero erros e zero ignorados. Commit `1d9d78b`.
+Os testes conferiram as seis opções da lista, a exibição e a recuperação do setor selecionado, o registro sem setor e a leitura de um arquivo anterior com anexo. A suíte passou para **37 testes aprovados**. Na revisão do campo de setor, o Maven executou novamente os 24 casos do terminal, os 11 casos de validação e persistência e os 2 casos da interface Swing em modo *headless*. Todos passaram, com zero falhas, zero erros e zero ignorados. Commit `1d9d78b`.
+
+## Histórico de chamados
+
+A interface Swing ganhou uma lista com a data e a categoria de cada chamado, do mais recente ao mais antigo. Selecionar uma linha carrega a descrição, o setor e a prévia do anexo no painel de detalhes. A listagem lê apenas a categoria e a data de cada registro. O conteúdo completo e a imagem são carregados quando o chamado é selecionado.
+
+O histórico reutiliza o formato de gravação existente. Cada novo chamado é salvo em um arquivo `.chamado` próprio em `~/.local/share/sosdesk/historico/`, com uma cópia do anexo. O arquivo `ultimo-chamado` da versão anterior é incluído na lista como o registro mais antigo disponível. Naquela versão, sucessivos registros sobrescreviam o mesmo arquivo, então só o último chamado gravado antes da atualização pode ser consultado.
+
+Os testes confirmaram a ordem dos registros após reabrir a aplicação, a leitura do chamado da versão anterior e a consulta dos demais chamados quando um arquivo está corrompido. O teste da interface em modo *headless* alternou entre dois registros e conferiu a descrição, o setor e o anexo de cada um, inclusive após excluir a imagem original de um deles. Na atualização deste diário, os **39 testes JUnit passaram**, com zero falhas, zero erros e zero ignorados. Commit da implementação `75236e0`.
