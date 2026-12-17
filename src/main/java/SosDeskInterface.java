@@ -26,6 +26,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
 import javax.swing.AbstractButton;
 import javax.swing.BorderFactory;
@@ -37,7 +38,6 @@ import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
-import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.ImageIcon;
 import javax.swing.JLabel;
@@ -55,7 +55,6 @@ import javax.swing.SwingWorker;
 import javax.swing.TransferHandler;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.text.AbstractDocument;
 import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
@@ -122,15 +121,15 @@ public final class SosDeskInterface extends JPanel {
     private final JTextArea descricaoRegistrada = new JTextArea("—", 4, 24);
     private final JLabel anexoRegistrado = rotulo("—", Font.PLAIN, 13, TemaSosDesk.SECUNDARIO);
     private final HistoricoDeChamados arquivo;
+    private final Consumer<Chamado> aberturaEmpresa;
     private AnexoImagem anexo;
     private boolean carregandoImagem;
 
     SosDeskInterface(HistoricoDeChamados arquivo) {
         super(new BorderLayout());
         this.arquivo = arquivo;
-        setor.addItem("Selecione seu setor");
-        Chamado.SETORES.forEach(setor::addItem);
-        setBackground(TemaSosDesk.FUNDO);
+        aberturaEmpresa = null;
+        inicializarCampos();
 
         paginas.setOpaque(false);
         paginas.add(criarPagina(NOVO, "Informe o problema e quem foi afetado.", IconeSosDesk.MAIS, criarFormulario()), NOVO);
@@ -139,14 +138,6 @@ public final class SosDeskInterface extends JPanel {
         add(paginas, BorderLayout.CENTER);
         mostrarPagina(NOVO);
 
-        registrar.addActionListener(evento -> registrarChamado());
-        selecionar.addActionListener(evento -> selecionarImagem());
-        remover.addActionListener(evento -> {
-            anexo = null;
-            exibirAnexo(previa, null, ANEXO_VAZIO);
-            mensagem.setText(" ");
-            atualizarCampos();
-        });
         atualizarCampos();
         try {
             registros.addAll(arquivo.listar());
@@ -158,7 +149,40 @@ public final class SosDeskInterface extends JPanel {
         }
     }
 
+    SosDeskInterface(String departamento, Consumer<Chamado> aberturaEmpresa) {
+        super(new BorderLayout());
+        arquivo = null;
+        this.aberturaEmpresa = aberturaEmpresa;
+        inicializarCampos();
+        setor.setSelectedItem(departamento);
+        setor.setEnabled(false);
+        add(criarPagina(NOVO, "Informe o problema e quem foi afetado.", IconeSosDesk.MAIS, criarFormulario()));
+        atualizarCampos();
+    }
+
+    private void inicializarCampos() {
+        setor.addItem("Selecione seu setor");
+        Chamado.SETORES.forEach(setor::addItem);
+        setBackground(TemaSosDesk.FUNDO);
+        registrar.addActionListener(evento -> registrarChamado());
+        selecionar.addActionListener(evento -> selecionarImagem());
+        remover.addActionListener(evento -> {
+            anexo = null;
+            exibirAnexo(previa, null, ANEXO_VAZIO);
+            mensagem.setText(" ");
+            atualizarCampos();
+        });
+    }
+
     public static void main(String[] args) {
+        if (args.length == 0) {
+            DesktopSosDesk.iniciar();
+            return;
+        }
+        if (!java.util.Arrays.equals(args, new String[]{"--legado"})) {
+            System.err.println("Use SosDeskInterface ou SosDeskInterface --legado.");
+            return;
+        }
         SwingUtilities.invokeLater(() -> {
             Path caminho = Path.of(System.getProperty("user.home"), ".local", "share", "sosdesk", "ultimo-chamado");
             SosDeskInterface interfaceGrafica = new SosDeskInterface(new HistoricoDeChamados(caminho));
@@ -199,7 +223,7 @@ public final class SosDeskInterface extends JPanel {
         return menu;
     }
 
-    private JPanel criarMarca(boolean destaque) {
+    static JPanel criarMarca(boolean destaque) {
         JPanel marca = new JPanel(new BorderLayout(destaque ? 14 : 9, 0));
         marca.setOpaque(false);
         marca.setAlignmentX(LEFT_ALIGNMENT);
@@ -336,7 +360,7 @@ public final class SosDeskInterface extends JPanel {
         TemaSosDesk.estilizarEntrada(quantidade);
         JPanel dados = new GradeAdaptavel(2, 2, 0);
         JPanel campoSetor = coluna();
-        adicionarCampo(campoSetor, "Seu setor (opcional)", setor);
+        adicionarCampo(campoSetor, aberturaEmpresa == null ? "Seu setor (opcional)" : "Seu setor cadastrado", setor);
         dados.add(campoSetor);
         JPanel campoQuantidade = coluna();
         adicionarCampo(campoQuantidade, "Funcionários afetados", quantidade);
@@ -478,6 +502,21 @@ public final class SosDeskInterface extends JPanel {
         } catch (IllegalArgumentException e) {
             mensagem.setText(e.getMessage());
             descricao.requestFocusInWindow();
+            return;
+        }
+        if (aberturaEmpresa != null) {
+            try {
+                aberturaEmpresa.accept(chamado);
+                categorias.clearSelection();
+                quantidade.setText("");
+                descricao.setText("");
+                anexo = null;
+                exibirAnexo(previa, null, ANEXO_VAZIO);
+                atualizarCampos();
+                mensagem.setText(" ");
+            } catch (FalhaSosDesk e) {
+                mensagem.setText(e.getMessage());
+            }
             return;
         }
         HistoricoDeChamados.Registro registro;
@@ -634,13 +673,8 @@ public final class SosDeskInterface extends JPanel {
     }
 
     private void selecionarImagem() {
-        var seletor = new JFileChooser();
-        seletor.setDialogTitle("Selecionar imagem do chamado");
-        seletor.setAcceptAllFileFilterUsed(false);
-        seletor.setFileFilter(new FileNameExtensionFilter("Imagens PNG, JPG e JPEG", "png", "jpg", "jpeg"));
-        if (seletor.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-            carregarImagem(seletor.getSelectedFile().toPath());
-        }
+        Path caminho = SeletorDeImagem.selecionar(this, "Selecionar imagem do chamado");
+        if (caminho != null) carregarImagem(caminho);
     }
 
     private void carregarImagem(Path caminho) {
