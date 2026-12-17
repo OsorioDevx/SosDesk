@@ -47,7 +47,7 @@ A refatoração extraiu a exibição do menu, do cabeçalho e do resumo para mé
 | Texto, decimal, linha vazia, dois números na mesma linha ou valor fora do intervalo de `int` | Mensagem de erro e repetição da pergunta correspondente |
 | Fim da entrada durante o preenchimento | Encerramento sem registro |
 
-Os chamados válidos exibiram o status **Aguardando atendimento**. Testar `9` e `10` verificou os dois lados da fronteira da prioridade. A suíte automatizada passou com **24 testes, zero falhas, zero erros e zero ignorados** na verificação da etapa e novamente na preparação deste diário.
+Os chamados válidos exibiram o status **Aguardando atendimento**. Testar `9` e `10` verificou os dois lados da fronteira da prioridade. A suíte automatizada passou com **24 testes, zero falhas, zero erros e zero ignorados** na verificação da etapa e novamente na preparação da primeira versão deste diário.
 
 ## 8. Preparação para o GitHub
 
@@ -56,3 +56,17 @@ O [README](README.md) documenta o objetivo do projeto, os requisitos, um exemplo
 ## Extensão com interface gráfica
 
 O projeto ganhou uma janela em Java Swing com formulário e resumo do último chamado. As categorias, a validação da quantidade, a classificação de prioridade e o status inicial foram compartilhados entre a janela e o terminal. A verificação em modo *headless* acionou os componentes Swing sem abrir uma janela. Foram conferidas a seleção obrigatória de categoria, entradas inválidas, as quatro categorias, a fronteira entre `9` e `10` e a preservação do último chamado após uma nova entrada inválida. A suíte do terminal continuou com 24 testes aprovados. Commit `98b8f16`.
+
+## Descrição do problema e anexo de imagem
+
+A descrição tornou-se obrigatória no formulário Swing. O campo aceita várias linhas e conta até 500 caracteres Unicode. A interface bloqueia a digitação ou colagem acima do limite, e o registro rejeita descrições vazias ou formadas apenas por espaços. O resumo recupera o texto com as quebras de linha originais.
+
+O anexo ficou opcional. A imagem pode ser selecionada ou arrastada para o formulário, com prévia e opções para remover ou substituir. A validação confere a extensão, o conteúdo da imagem e o limite de 5 MB. A leitura ocorre fora da rotina principal da interface, e uma tentativa de substituição inválida mantém o anexo anterior disponível.
+
+A janela passou a salvar apenas o último chamado em um arquivo local com a descrição e uma cópia da imagem. Isso permite reabrir o resumo com a prévia mesmo quando o arquivo de origem foi removido. A suíte passou de **24 para 35 testes aprovados**. Os novos casos cobriram descrições em branco, o limite de caracteres, os três formatos aceitos, imagens inválidas ou grandes demais, substituição, remoção e recuperação do registro salvo. Commit `7b283bc`.
+
+## Campo de setor
+
+O formulário ganhou uma lista opcional com RH, Financeiro, Administrativo, Marketing, Diretoria e Comercial. O valor selecionado é salvo com o chamado e reaparece no resumo ao reabrir a janela. O setor ficou no fim do formato de gravação para que arquivos anteriores continuem sendo lidos. O resumo exibe **Não informado** quando o usuário deixa o campo em branco ou abre um chamado salvo antes dessa mudança.
+
+Os testes conferiram as seis opções da lista, a exibição e a recuperação do setor selecionado, o registro sem setor e a leitura de um arquivo anterior com anexo. A suíte passou para **37 testes aprovados**. Na atualização deste diário, o Maven executou novamente os 24 casos do terminal, os 11 casos de validação e persistência e os 2 casos da interface Swing em modo *headless*. Todos passaram, com zero falhas, zero erros e zero ignorados. Commit `1d9d78b`.
