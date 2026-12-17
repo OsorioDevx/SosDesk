@@ -8,7 +8,7 @@ O SosDesk é um sistema de chamados de suporte técnico para uma empresa fictíc
 2. Informe uma quantidade inteira de funcionários afetados, maior que zero.
 3. Confira o resumo. A prioridade é **NORMAL** de 1 a 9 funcionários e **URGENTE** a partir de 10. O status inicial é **Aguardando atendimento**.
 
-Se uma resposta for inválida, o programa explica o erro para que você possa corrigir o campo. Os dados são descartados ao encerrar o programa.
+Se uma resposta for inválida, o programa explica o erro para que você possa corrigir o campo.
 
 ## Pré-requisitos
 
@@ -26,7 +26,11 @@ Na raiz do repositório, execute os comandos abaixo em uma sessão com ambiente 
 java -cp target/classes SosDeskInterface
 ```
 
-Escolha a categoria, informe a quantidade e clique em **Registrar chamado**. A janela mostra os dados do último chamado registrado.
+Escolha a categoria, informe a quantidade e descreva o problema em até 500 caracteres. Você pode selecionar ou arrastar uma imagem PNG, JPG ou JPEG de até 5 MB para a área de anexo. Confira a prévia e, se precisar, remova ou substitua a imagem antes de clicar em **Registrar chamado**.
+
+A validação confere o conteúdo da imagem e limita as dimensões a 32.768 pixels por lado para gerar a prévia.
+
+O painel **Último chamado** exibe a descrição e o anexo junto com a categoria, a quantidade, a prioridade e o status. A versão gráfica salva o último registro em `~/.local/share/sosdesk/ultimo-chamado` e o carrega quando a janela é aberta novamente. O arquivo contém uma cópia do anexo.
 
 ## Executar no terminal
 
@@ -73,7 +77,7 @@ Na raiz do repositório, execute:
 ./mvnw test
 ```
 
-Os testes JUnit simulam as respostas digitadas no terminal e conferem a saída do programa. A suíte cobre as quatro categorias, a mudança de prioridade entre `9` e `10`, entradas fora do intervalo, texto, decimais, novas tentativas e encerramento da entrada. O Maven exibe o resultado no terminal e grava os relatórios em `target/surefire-reports/`.
+Os testes JUnit cobrem as interações do terminal, a fronteira de prioridade entre `9` e `10`, a validação de descrições e anexos e a recuperação do último chamado salvo. O Maven exibe o resultado no terminal e grava os relatórios em `target/surefire-reports/`.
 
 ## Código e conceitos praticados
 

@@ -1,0 +1,156 @@
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.Transferable;
+import java.awt.datatransfer.UnsupportedFlavorException;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+import java.util.stream.Stream;
+
+import javax.imageio.ImageIO;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import javax.swing.TransferHandler;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class SosDeskInterfaceTest {
+    @TempDir
+    Path pasta;
+
+    @Test
+    @Timeout(15)
+    void validaFormularioEPermiteSubstituirOuRemoverOAnexo() throws Exception {
+        var arquivo = new ArquivoDeChamado(pasta.resolve("ultimo-chamado"));
+        var painel = naEdt(() -> new SosDeskInterface(arquivo));
+        Path primeira = pasta.resolve("primeira.png");
+        Path segunda = pasta.resolve("segunda.jpg");
+        var imagem = new BufferedImage(32, 24, BufferedImage.TYPE_INT_RGB);
+        assertTrue(ImageIO.write(imagem, "png", primeira.toFile()));
+        assertTrue(ImageIO.write(imagem, "jpg", segunda.toFile()));
+        Path invalida = Files.writeString(pasta.resolve("invalida.png"), "arquivo sem imagem");
+
+        naEdt(() -> {
+            JTextArea descricao = localizar(painel, JTextArea.class);
+            assertFalse(descricao.isEnabled());
+            localizar(painel, JComboBox.class).setSelectedIndex(3);
+            assertTrue(descricao.isEnabled());
+            localizar(painel, JTextField.class).setText("10");
+            descricao.setText("   ");
+            botao(painel, "Registrar chamado").doClick(0);
+            assertTrue(exibe(painel, "Informe uma descrição entre 1 e 500 caracteres."));
+            descricao.setText("x".repeat(500));
+            descricao.append("x");
+            assertEquals(500, descricao.getText().length());
+            assertTrue(exibe(painel, "500 / 500"));
+            descricao.setText("Conexão caiu.\nO roteador está ligado.");
+            return null;
+        });
+        assertNull(arquivo.carregar());
+
+        soltar(painel, primeira);
+        soltar(painel, invalida);
+        naEdt(() -> {
+            assertTrue(exibe(painel, "primeira.png"));
+            assertTrue(exibe(painel, "O arquivo não contém uma imagem válida."));
+            return null;
+        });
+        soltar(painel, segunda);
+        naEdt(() -> {
+            assertTrue(exibe(painel, "segunda.jpg"));
+            botao(painel, "Registrar chamado").doClick(0);
+            assertTrue(exibe(painel, "URGENTE"));
+            return null;
+        });
+        assertEquals("segunda.jpg", arquivo.carregar().anexo().nome());
+
+        naEdt(() -> {
+            var reaberto = new SosDeskInterface(arquivo);
+            assertTrue(exibe(reaberto, "segunda.jpg"));
+            assertTrue(componentes(reaberto).filter(JTextArea.class::isInstance).map(JTextArea.class::cast)
+                    .anyMatch(campo -> campo.getText().equals("Conexão caiu.\nO roteador está ligado.")));
+            botao(painel, "Remover").doClick(0);
+            botao(painel, "Registrar chamado").doClick(0);
+            assertTrue(exibe(painel, "Sem anexo"));
+            return null;
+        });
+        assertNull(arquivo.carregar().anexo());
+    }
+
+    private static void soltar(SosDeskInterface painel, Path caminho) throws Exception {
+        naEdt(() -> {
+            JLabel area = componentes(painel).filter(JLabel.class::isInstance).map(JLabel.class::cast)
+                    .filter(rotulo -> rotulo.getTransferHandler() != null).findFirst().orElseThrow();
+            assertTrue(area.getTransferHandler().importData(new TransferHandler.TransferSupport(area,
+                    new ArquivoArrastado(caminho.toFile()))));
+            return null;
+        });
+        while (!naEdt(() -> botao(painel, "Registrar chamado").isEnabled())) {
+            Thread.sleep(20);
+        }
+    }
+
+    private static boolean exibe(Container painel, String texto) {
+        return componentes(painel).anyMatch(componente ->
+                componente instanceof JLabel rotulo && texto.equals(rotulo.getText())
+                        || componente instanceof JTextArea campo && texto.equals(campo.getText()));
+    }
+
+    private static JButton botao(Container painel, String texto) {
+        return componentes(painel).filter(JButton.class::isInstance).map(JButton.class::cast)
+                .filter(botao -> texto.equals(botao.getText())).findFirst().orElseThrow();
+    }
+
+    private static <T> T localizar(Container painel, Class<T> tipo) {
+        return componentes(painel).filter(tipo::isInstance).map(tipo::cast).findFirst().orElseThrow();
+    }
+
+    private static Stream<Component> componentes(Component componente) {
+        if (componente instanceof Container grupo) {
+            return Stream.concat(Stream.of(componente), Stream.of(grupo.getComponents()).flatMap(SosDeskInterfaceTest::componentes));
+        }
+        return Stream.of(componente);
+    }
+
+    private static <T> T naEdt(Callable<T> acao) throws Exception {
+        var tarefa = new FutureTask<>(acao);
+        SwingUtilities.invokeAndWait(tarefa);
+        return tarefa.get();
+    }
+
+    private record ArquivoArrastado(File arquivo) implements Transferable {
+        @Override
+        public DataFlavor[] getTransferDataFlavors() {
+            return new DataFlavor[]{DataFlavor.javaFileListFlavor};
+        }
+
+        @Override
+        public boolean isDataFlavorSupported(DataFlavor formato) {
+            return DataFlavor.javaFileListFlavor.equals(formato);
+        }
+
+        @Override
+        public Object getTransferData(DataFlavor formato) throws UnsupportedFlavorException {
+            if (!isDataFlavorSupported(formato)) {
+                throw new UnsupportedFlavorException(formato);
+            }
+            return List.of(arquivo);
+        }
+    }
+}
