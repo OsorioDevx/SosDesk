@@ -1,12 +1,6 @@
 import java.util.Scanner;
 
 public class SosDesk {
-    private static final String HARDWARE = "Hardware";
-    private static final String SOFTWARE = "Software";
-    private static final String INTERNET = "Internet";
-    private static final String ACESSO_E_PERMISSOES = "Acesso e permissões";
-    private static final int LIMIAR_DE_URGENCIA = 10;
-
     public static void main(String[] args) {
         exibirMenu();
 
@@ -22,7 +16,7 @@ public class SosDesk {
                 return;
             }
 
-            String prioridade = funcionariosAfetados >= LIMIAR_DE_URGENCIA ? "URGENTE" : "NORMAL";
+            String prioridade = RegrasDoChamado.classificarPrioridade(funcionariosAfetados);
             exibirResumo(categoria, funcionariosAfetados, prioridade);
         }
     }
@@ -31,10 +25,10 @@ public class SosDesk {
         exibirCabecalho("SOSDESK SYSTEM");
         System.out.println("Selecione a categoria do problema:");
         System.out.println();
-        System.out.println("1 - " + HARDWARE);
-        System.out.println("2 - " + SOFTWARE);
-        System.out.println("3 - " + INTERNET);
-        System.out.println("4 - " + ACESSO_E_PERMISSOES);
+        System.out.println("1 - " + RegrasDoChamado.HARDWARE);
+        System.out.println("2 - " + RegrasDoChamado.SOFTWARE);
+        System.out.println("3 - " + RegrasDoChamado.INTERNET);
+        System.out.println("4 - " + RegrasDoChamado.ACESSO_E_PERMISSOES);
         System.out.println();
     }
 
@@ -49,16 +43,16 @@ public class SosDesk {
             String categoria;
             switch (opcao) {
                 case 1:
-                    categoria = HARDWARE;
+                    categoria = RegrasDoChamado.HARDWARE;
                     break;
                 case 2:
-                    categoria = SOFTWARE;
+                    categoria = RegrasDoChamado.SOFTWARE;
                     break;
                 case 3:
-                    categoria = INTERNET;
+                    categoria = RegrasDoChamado.INTERNET;
                     break;
                 case 4:
-                    categoria = ACESSO_E_PERMISSOES;
+                    categoria = RegrasDoChamado.ACESSO_E_PERMISSOES;
                     break;
                 default:
                     System.out.println("Erro: categoria inexistente.");
@@ -78,7 +72,7 @@ public class SosDesk {
                 return null;
             }
 
-            if (quantidade > 0) {
+            if (RegrasDoChamado.quantidadeValida(quantidade)) {
                 return quantidade;
             }
 
@@ -92,7 +86,7 @@ public class SosDesk {
         System.out.println("Categoria: " + categoria);
         System.out.println("Funcionários afetados: " + funcionariosAfetados);
         System.out.println("Prioridade: " + prioridade);
-        System.out.println("Status: Aguardando atendimento");
+        System.out.println("Status: " + RegrasDoChamado.STATUS_INICIAL);
     }
 
     private static void exibirCabecalho(String titulo) {
