@@ -19,6 +19,7 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 import javax.swing.TransferHandler;
 
@@ -50,7 +51,7 @@ class SosDeskInterfaceTest {
         naEdt(() -> {
             JTextArea descricao = localizar(painel, JTextArea.class);
             assertFalse(descricao.isEnabled());
-            lista(painel, "Categoria").setSelectedIndex(3);
+            escolha(painel, "Internet").doClick(0);
             assertTrue(descricao.isEnabled());
             localizar(painel, JTextField.class).setText("10");
             JComboBox<?> setores = lista(painel, "Seu setor (opcional)");
@@ -82,6 +83,7 @@ class SosDeskInterfaceTest {
             assertTrue(exibe(painel, "segunda.jpg"));
             botao(painel, "Registrar chamado").doClick(0);
             assertTrue(exibe(painel, "URGENTE"));
+            assertTrue(escolha(painel, "Histórico").isSelected());
             return null;
         });
         Chamado primeiroChamado = arquivo.listar().getFirst().carregar();
@@ -94,6 +96,8 @@ class SosDeskInterfaceTest {
             assertTrue(exibe(reaberto, "Marketing"));
             assertTrue(componentes(reaberto).filter(JTextArea.class::isInstance).map(JTextArea.class::cast)
                     .anyMatch(campo -> campo.getText().equals("Conexão caiu.\nO roteador está ligado.")));
+            escolha(painel, "Novo chamado").doClick(0);
+            assertTrue(escolha(painel, "Internet").isSelected());
             botao(painel, "Remover").doClick(0);
             lista(painel, "Seu setor (opcional)").setSelectedItem("Financeiro");
             localizar(painel, JTextArea.class).setText("Conexão voltou.");
@@ -108,6 +112,7 @@ class SosDeskInterfaceTest {
         Files.delete(segunda);
         naEdt(() -> {
             var reaberto = new SosDeskInterface(arquivo);
+            escolha(reaberto, "Histórico").doClick(0);
             JList<?> historico = localizar(reaberto, JList.class);
             assertEquals(2, historico.getModel().getSize());
             assertEquals(0, historico.getSelectedIndex());
@@ -128,7 +133,7 @@ class SosDeskInterfaceTest {
         var arquivo = new HistoricoDeChamados(pasta.resolve("ultimo-chamado"));
         naEdt(() -> {
             var painel = new SosDeskInterface(arquivo);
-            lista(painel, "Categoria").setSelectedIndex(3);
+            escolha(painel, "Internet").doClick(0);
             localizar(painel, JTextField.class).setText("10");
             localizar(painel, JTextArea.class).setText("Sem conexão.");
             botao(painel, "Registrar chamado").doClick(0);
@@ -136,6 +141,36 @@ class SosDeskInterfaceTest {
             return null;
         });
         assertNull(arquivo.listar().getFirst().carregar().setor());
+    }
+
+    @Test
+    void reorganizaCartoesAoRedimensionarSemPerderASelecao() throws Exception {
+        naEdt(() -> {
+            var painel = new SosDeskInterface(new HistoricoDeChamados(pasta.resolve("ultimo-chamado")));
+            JToggleButton hardware = escolha(painel, "Hardware");
+            JToggleButton internet = escolha(painel, "Internet");
+            internet.doClick(0);
+
+            painel.setSize(1120, 800);
+            organizarComponentes(painel);
+            assertEquals(hardware.getY(), internet.getY());
+            painel.setSize(744, 620);
+            organizarComponentes(painel);
+            assertTrue(internet.getY() > hardware.getY());
+            assertEquals(hardware.getHeight(), internet.getHeight());
+            assertTrue(internet.getHeight() >= internet.getPreferredSize().height);
+            assertTrue(internet.isSelected());
+            return null;
+        });
+    }
+
+    private static void organizarComponentes(Container painel) {
+        painel.doLayout();
+        for (Component componente : painel.getComponents()) {
+            if (componente instanceof Container filho) {
+                organizarComponentes(filho);
+            }
+        }
     }
 
     private static void soltar(SosDeskInterface painel, Path caminho) throws Exception {
@@ -159,6 +194,11 @@ class SosDeskInterfaceTest {
 
     private static JButton botao(Container painel, String texto) {
         return componentes(painel).filter(JButton.class::isInstance).map(JButton.class::cast)
+                .filter(botao -> texto.equals(botao.getText())).findFirst().orElseThrow();
+    }
+
+    private static JToggleButton escolha(Container painel, String texto) {
+        return componentes(painel).filter(JToggleButton.class::isInstance).map(JToggleButton.class::cast)
                 .filter(botao -> texto.equals(botao.getText())).findFirst().orElseThrow();
     }
 
