@@ -1,6 +1,6 @@
 # Diário de desenvolvimento do SosDesk
 
-Registro das decisões, dificuldades e verificações realizadas em 16 de dezembro de 2026. O SosDesk começou como um exercício de Java no terminal para praticar `switch`, operador ternário e validação de entradas.
+Registro das decisões, dificuldades e verificações realizadas em 16 e 17 de dezembro de 2026. O SosDesk começou como um exercício de Java no terminal para praticar `switch`, operador ternário e validação de entradas.
 
 ## 1. Planejamento
 
@@ -104,3 +104,15 @@ O SQLite foi escolhido para execução local com Java e Maven. A [migração ini
 Durante os testes, a leitura do atendente responsável falhou quando o campo estava vazio. O driver SQLite devolvia um erro na conversão direta para `Long`. A leitura passou a usar `getLong()` seguido de `wasNull()` para distinguir um chamado que ainda aguarda responsável.
 
 A suíte chegou a **50 testes JUnit aprovados**, com zero falhas, zero erros e zero ignorados. Os 10 novos casos cobriram cadastro, duplicidade, convites, login, encerramento e expiração de sessão, acesso direto por ID, abertura, filtros, resolução com e sem evidência, persistência e disputa pelo mesmo chamado. Os painéis dos dois perfis foram conferidos em Swing no modo *headless*. Em bancos temporários, também foram verificados o cadastro inicial sem eco da senha, a recusa de um segundo cadastro por esse comando e a carga de três funcionários, dois atendentes e chamados nos três estados.
+
+## Redesign do README
+
+Em 17 de dezembro de 2026, o [README](README.md) passou a abrir com “Menos burocracia. Mais soluções.” e um exemplo de pedido de suporte. Uma tabela mostra o que o funcionário e o atendente conseguem fazer, e um diagrama Mermaid acompanha o chamado da abertura à consulta da solução. Os blocos expansíveis mantêm os comandos por sistema operacional, os detalhes do banco e os controles de acesso disponíveis para quem precisar deles.
+
+O [banner](docs/assets/banner.svg) reaproveita o azul-marinho, os gradientes violetas e o headset da marca. A [faixa de tecnologias](docs/assets/tecnologias.svg) destaca Java, Swing e SQLite. Os dois SVGs ficaram em `docs/assets`, com cores próprias para manter a leitura nos temas claro e escuro e textos alternativos no README.
+
+As duas capturas foram geradas a partir dos componentes reais do Java Swing, com dados fictícios em um banco SQLite temporário. A [tela do funcionário](docs/assets/funcionario.png) mostra a abertura de um chamado de Internet, com setor RH e 10 pessoas afetadas. A [tela do atendente](docs/assets/atendente.png) mostra os filtros da fila, três chamados fictícios e a seleção de um chamado urgente.
+
+Na validação local, foram conferidos os links, as âncoras, os textos alternativos e os caminhos das imagens. Os SVGs foram renderizados, as duas capturas foram inspecionadas e o Mermaid 11.12.0 aceitou o diagrama com cinco nós e quatro conexões. O comando `./mvnw package dependency:copy-dependencies -DincludeScope=runtime` concluiu a compilação, copiou as dependências de execução e passou nos **50 testes JUnit**. O comando de carga da demonstração também foi conferido em um banco temporário.
+
+A alteração ficou restrita à documentação e aos recursos visuais. O commit `7969225` entrou na `main` pelo [PR #3](https://github.com/OsorioDevx/SosDesk/pull/3).
