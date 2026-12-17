@@ -1,83 +1,75 @@
-# SosDesk
+![SosDesk, central de chamados de suporte técnico. Marca branca e violeta e um headset sobre fundo azul-marinho.](docs/assets/banner.svg)
 
-O SosDesk é um sistema de chamados de suporte técnico para pequenas empresas, com ambiente demonstrativo local. A interface Java Swing tem login unificado, painéis de funcionário e atendente, e armazenamento SQLite. O exercício original de classificação continua disponível no terminal.
+# Menos burocracia. Mais soluções.
 
-## Como funciona
+O **SosDesk** organiza pedidos de suporte de pequenas empresas. Quem precisa de ajuda registra o problema e acompanha o que acontece. Quem atende encontra os chamados em uma fila, assume um registro e deixa a solução no histórico.
 
-1. Escolha uma das quatro categorias do menu: Hardware, Software, Internet ou Acesso e permissões.
-2. Informe uma quantidade inteira de funcionários afetados, maior que zero.
-3. Confira o resumo. A prioridade é **NORMAL** de 1 a 9 funcionários e **URGENTE** a partir de 10. O status inicial é **Aguardando atendimento**.
+[Conheça as telas](#conheça-o-sosdesk) · [Rode a demo](#coloque-o-sosdesk-para-funcionar) · [Explore o banco](#onde-os-dados-ficam) · [Leia o diário](DEVLOG.md)
 
-Se uma resposta for inválida, o programa explica o erro para que você possa corrigir o campo.
+## Por que o SosDesk existe?
 
-## Pré-requisitos
+“Minha internet caiu” é o começo de um chamado. O suporte ainda precisa saber quem está sem acesso, quantas pessoas foram afetadas e o que já foi feito. Se a conversa fica espalhada por mensagens, fica difícil descobrir quem assumiu o atendimento ou recuperar a solução depois. O SosDesk reúne essas informações em um registro com número, responsável e histórico.
 
-- JDK 21 ou superior. Confira a instalação com `java -version` e `javac -version`.
-- Conexão com a internet para a primeira execução do Maven Wrapper, quando o Maven e as dependências ainda precisam ser baixados.
+## O que dá para fazer hoje
 
-O projeto inclui o Maven Wrapper (`mvnw`), que usa a versão do Maven definida no repositório.
+| Para quem abre o chamado | Para quem atende |
+| --- | --- |
+| **Registrar o problema** com categoria, descrição, quantidade de pessoas afetadas e imagem opcional. O setor vem do cadastro. | **Organizar a fila** com filtros por status, categoria, prioridade, setor, funcionário ou data. A busca aceita número do chamado ou nome do solicitante. |
+| **Acompanhar os próprios chamados** em três estados, com detalhes, imagens e horário das alterações. | **Assumir e concluir um chamado** com descrição da solução e evidência opcional. Cada chamado em atendimento tem um responsável. |
+| **Consultar a solução** e o tempo entre a abertura e a conclusão. | **Convidar outro atendente** por e-mail, com código de uso único e validade de 24 horas. |
 
-## Executar com banco local
+As quatro categorias são **Hardware**, **Software**, **Internet** e **Acesso e permissões**. A regra de prioridade da demo é simples. De 1 a 9 pessoas afetadas, o chamado fica **NORMAL**. A partir de 10, fica **URGENTE**.
 
-Na raiz do repositório, compile com JDK 21 ou superior e abra a interface em uma sessão gráfica:
+## Conheça o SosDesk
+
+As imagens abaixo foram renderizadas a partir dos componentes da aplicação Java Swing, com um banco demonstrativo e dados fictícios.
+
+### Do lado do funcionário
+
+O formulário reúne categoria, setor e descrição. A pessoa pode conferir a prévia da imagem antes de registrar o chamado.
+
+[![Tela real de abertura de chamado no SosDesk, com Internet selecionada, setor RH e 10 funcionários afetados.](docs/assets/funcionario.png)](docs/assets/funcionario.png)
+
+### Do lado do suporte
+
+A fila mostra a prioridade e a situação de cada chamado. O atendente pode filtrar os registros e abrir os detalhes do caso selecionado.
+
+[![Fila de atendimento do SosDesk com filtros, três chamados fictícios e um chamado urgente selecionado.](docs/assets/atendente.png)](docs/assets/atendente.png)
+
+## O caminho de um chamado
+
+```mermaid
+flowchart LR
+    accTitle: Fluxo de atendimento do SosDesk
+    accDescr: O funcionário abre um chamado. Um atendente assume, registra a solução e encerra o atendimento. O funcionário consulta o resultado no histórico.
+    A["Funcionário abre o chamado"] --> B["Aguardando atendimento"]
+    B -->|Atendente assume| C["Em atendimento"]
+    C -->|Responsável confirma a solução| D["Resolvido"]
+    D --> E["Funcionário consulta a solução"]
+```
+
+O sistema registra quem mudou o status e quando. Se dois atendentes tentarem assumir o mesmo chamado, uma atualização condicional no banco permite que apenas um deles consiga.
+
+## Por trás do código
+
+![Tecnologias principais, Java 21 ou superior, Swing e SQLite.](docs/assets/tecnologias.svg)
+
+- **Java e Swing** mantêm a interface desktop e reaproveitam as regras do exercício original. O formulário e a resolução usam a mesma validação de imagens.
+- **SQLite JDBC** mantém usuários, chamados e anexos em um arquivo local. Chaves estrangeiras e transações ligam o chamado, suas imagens e as mudanças de status.
+- **BCrypt** protege as senhas. Os serviços Java verificam sessão, perfil e vínculo com o chamado antes de permitir o acesso a registros ou imagens.
+- **Maven Wrapper e JUnit 5** dão o mesmo ponto de partida para compilar e testar o projeto. O código segue organizado em telas, serviços e persistência, no mesmo processo.
+
+## Coloque o SosDesk para funcionar
+
+Você precisa de **JDK 21 ou superior**, uma sessão gráfica e conexão para baixar o Maven e as dependências na primeira execução. Na raiz do repositório, confira `java -version` e `javac -version` e prepare o projeto:
 
 ```bash
 ./mvnw package dependency:copy-dependencies -DincludeScope=runtime
-java -cp 'target/classes:target/dependency/*' SosDeskInterface
 ```
 
-Esses comandos usam a sintaxe de classpath do Linux e macOS. No Windows, use `mvnw.cmd` e separe as entradas do classpath com `;`.
+### Experimente os dois perfis
 
-Na primeira execução, a aplicação aplica o [script de criação do banco](src/main/resources/banco/V1.sql). Também é possível inicializar o banco pelo terminal:
-
-```bash
-java -cp 'target/classes:target/dependency/*' ComandosLocais inicializar
-```
-
-### Banco de dados, autenticação e configuração
-
-| Variável de ambiente | Uso | Padrão |
-| --- | --- | --- |
-| `SOSDESK_DB_PATH` | Caminho para um arquivo SQLite próprio. Exporte o mesmo caminho para a interface e os comandos locais. | `~/.local/share/sosdesk/sosdesk.db` |
-| `SOSDESK_EMAIL_DOMAIN` | Restringe novos cadastros e convites a um domínio corporativo, como `empresa.example`. | Campo opcional na configuração. Sem ele, endereços com sintaxe válida são aceitos. |
-
-Use o [`.env.example`](.env.example) como referência e exporte as variáveis no shell. O Java lê o ambiente do processo. Para usar um banco próprio, configure um arquivo SQLite em uma pasta à qual apenas a conta do sistema operacional responsável pela aplicação tenha acesso. A integração com outro banco relacional exige adaptar o JDBC, o SQL e as migrations.
-
-O Swing chama serviços Java no mesmo processo. `AutenticacaoSosDesk` valida credenciais e sessões. `ChamadosSosDesk` confere perfil, autoria e responsabilidade em cada operação, inclusive em chamadas diretas ao serviço. `BancoSosDesk` usa o driver SQLite JDBC, consultas parametrizadas, transações e chaves estrangeiras. O painel consulta a sessão para descobrir o perfil, e o botão **Sair** encerra a sessão em memória. Sessões vencem após oito horas ou quando a aplicação fecha.
-
-As senhas usam BCrypt com custo 12, mínimo de 12 caracteres e limite de 72 bytes em UTF-8. O banco registra falhas de login e aplica uma janela de dez minutos, com até cinco falhas por endereço ou quarenta no total. O convite de atendente é aleatório, vinculado ao e-mail, válido por 24 horas e consumido uma única vez em transação. O banco guarda o hash do convite.
-
-| Tabela | Dados e relações |
-| --- | --- |
-| `users` | Nome, e-mail único, hash da senha, setor, perfil, situação da conta e data de criação. |
-| `tickets` | Número único, solicitante, categoria, descrição, quantidade, prioridade, estado, atendente e resolução. Solicitante, responsável e autor da resolução referenciam `users`. |
-| `attachments` | Imagem, nome original, chave, MIME, tamanho, tipo e data. Referencia o chamado e o usuário que enviou o arquivo. Há no máximo um anexo por tipo em cada chamado. |
-| `ticket_history` | Estado anterior, novo estado, autor e data de cada transição. Referencia `tickets` e `users`. |
-| `agent_invites` | E-mail, hash do código, atendente que gerou o convite, validade e data de uso. |
-| `login_failures` | Endereço e horário de cada falha usada na limitação de tentativas. |
-
-O SQLite armazena as imagens como BLOBs, junto com seus metadados. Assim, a criação ou conclusão do chamado, o anexo e o histórico são gravados na mesma transação. A aplicação aceita PNG, JPG e JPEG de até 5 MB, verifica o conteúdo e só disponibiliza a imagem a quem pode consultar o chamado. O caminho do banco também define onde ficam os anexos. Faça os backups com as ferramentas do SQLite e proteja o arquivo e suas cópias com as permissões do sistema operacional.
-
-### Perfis e fluxo de atendimento
-
-- **Funcionário** se cadastra pelo formulário público com nome, e-mail, setor e senha. Pode abrir chamados e consultar apenas os próprios registros, incluindo anexos, histórico e resolução. O setor vem do cadastro.
-- **Atendente** usa a mesma tela de login. Consulta os chamados da empresa, pesquisa por número ou solicitante e filtra por estado, categoria, prioridade, setor, funcionário ou data. Pode gerar convites, assumir chamados e concluir os que estiverem sob sua responsabilidade.
-
-O chamado nasce **Aguardando atendimento**. Ao assumir, passa a **Em atendimento**. A atualização condicional dentro da transação permite que apenas um atendente assuma cada chamado. Para passar a **Resolvido**, o responsável descreve a solução, pode anexar uma evidência e confirma a conclusão. O histórico exibe quem alterou o estado e quando. A duração é calculada entre os horários de abertura e conclusão.
-
-### Criar o primeiro atendente
-
-Em um terminal interativo, com acesso local ao banco, execute:
-
-```bash
-java -cp 'target/classes:target/dependency/*' ComandosLocais primeiro-atendente
-```
-
-Informe nome, e-mail e senha quando solicitado. A senha é digitada sem eco e fica fora dos argumentos do processo. O comando funciona somente se o banco ainda estiver sem atendentes. Depois, entre com essa conta e use **Convidar atendente** para gerar um código. Envie o código somente ao titular do e-mail e peça que use **Tenho um convite de atendente** na tela de login.
-
-### Popular e testar os dois perfis
-
-Use um arquivo separado e vazio para o ambiente de demonstração:
+Use um arquivo SQLite separado e vazio para a demonstração. No Linux ou macOS, rode no mesmo terminal:
 
 ```bash
 export SOSDESK_DB_PATH="$PWD/dados-locais/demo.sqlite3"
@@ -86,72 +78,97 @@ java -cp 'target/classes:target/dependency/*' ComandosLocais demo
 java -cp 'target/classes:target/dependency/*' SosDeskInterface
 ```
 
-O comando cria três funcionários fictícios de setores diferentes, dois atendentes e chamados em todos os estados, com as duas prioridades. As senhas aleatórias são exibidas no terminal durante a criação. Guarde-as apenas para uso local. O comando recusa um banco que já tenha usuários.
+A carga cria **três funcionários fictícios de setores diferentes, dois atendentes e chamados nos três estados**. As senhas aleatórias aparecem no terminal durante a criação. Guarde-as só para uso local. Para reabrir o mesmo banco, mantenha a configuração e execute apenas a última linha.
 
-1. Entre como `ana.rh@empresa.example`. Abra um chamado de Internet com `10` afetados e confira que ele aparece como **URGENTE** em **Meus chamados**.
-2. Saia e entre como `luna.suporte@empresa.example`. Busque pelo número, assuma o chamado e conclua com uma descrição e, se quiser, uma imagem.
-3. Entre novamente como Ana e confira a solução, o histórico e o tempo decorrido. Entre como outro funcionário para conferir a lista de chamados desse perfil.
+1. Entre como `ana.rh@empresa.example` e abra um chamado de Internet com 10 pessoas afetadas.
+2. Saia e entre como `luna.suporte@empresa.example`. Busque pelo número do chamado, assuma o atendimento e registre uma solução.
+3. Volte à conta de Ana para consultar a conclusão. Entre como outro funcionário para conferir que ele vê somente os próprios chamados.
 
+<details>
+<summary>Comandos para Windows PowerShell</summary>
+
+```powershell
+.\mvnw.cmd package dependency:copy-dependencies '-DincludeScope=runtime'
+$env:SOSDESK_DB_PATH = Join-Path $PWD 'dados-locais/demo.sqlite3'
+$env:SOSDESK_EMAIL_DOMAIN = 'empresa.example'
+java -cp 'target/classes;target/dependency/*' ComandosLocais demo
+java -cp 'target/classes;target/dependency/*' SosDeskInterface
+```
+
+</details>
+
+<details>
+<summary>Rodar os testes ou visitar a versão original</summary>
+
+```bash
+./mvnw -Djava.awt.headless=true test
+```
+
+Os testes cobrem o terminal, os painéis Swing, convites e sessões, acesso a chamados e anexos, concorrência no atendimento e persistência após reabrir o banco. Os relatórios ficam em `target/surefire-reports/`.
+
+Para rodar o exercício de terminal, use `./mvnw compile` e depois `java -cp target/classes SosDesk`. A opção `java -cp 'target/classes:target/dependency/*' SosDeskInterface --legado` abre a interface anterior. Os arquivos em `~/.local/share/sosdesk/historico/` e `~/.local/share/sosdesk/ultimo-chamado` pertencem ao modo legado. Foram gravados sem vínculo com uma conta de usuário e permanecem separados do banco com login.
+
+</details>
+
+## Onde os dados ficam
+
+SQLite funciona localmente e o [script de migração](src/main/resources/banco/V1.sql) cria as tabelas na primeira execução. Para começar com seu próprio banco SQLite, aponte `SOSDESK_DB_PATH` para um arquivo em uma pasta protegida e use o mesmo ambiente para a aplicação e os comandos locais.
+
+| Variável | O que controla | Padrão |
+| --- | --- | --- |
+| `SOSDESK_DB_PATH` | Caminho do banco SQLite, incluindo dados e anexos. | `~/.local/share/sosdesk/sosdesk.db` |
+| `SOSDESK_EMAIL_DOMAIN` | Domínio aceito em novos cadastros e convites. | Opcional. Sem configuração, o sistema valida a sintaxe do e-mail. |
+
+O [`.env.example`](.env.example) serve como referência. Exporte as variáveis no shell para que o processo Java as receba.
+
+<details>
+<summary>Inicializar o banco e criar seu primeiro atendente</summary>
+
+Com o caminho do banco desejado configurado, execute em um terminal interativo:
+
+```bash
+java -cp 'target/classes:target/dependency/*' ComandosLocais inicializar
+java -cp 'target/classes:target/dependency/*' ComandosLocais primeiro-atendente
+java -cp 'target/classes:target/dependency/*' SosDeskInterface
+```
+
+O comando inicial cria o primeiro atendente somente quando o banco ainda está sem esse perfil. Digite o nome, o e-mail e a senha quando solicitado. A senha é digitada sem eco. Depois do login, use **Convidar atendente** e compartilhe o código só com o titular do e-mail. O destinatário faz o cadastro por **Tenho um convite de atendente**. Funcionários criam conta por **Cadastrar funcionário**.
+
+</details>
+
+<details>
+<summary>Estrutura, anexos e controles de acesso</summary>
+
+| Tabela | O que guarda |
+| --- | --- |
+| `users` | Contas com e-mail único, hash BCrypt, setor, perfil e situação. |
+| `tickets` | Número único, problema, solicitante, prioridade, status, responsável e resolução. Solicitante, responsável e autor da resolução referenciam `users`. |
+| `attachments` | Imagem, nome, chave, tipo, MIME e tamanho. Referencia o chamado e quem enviou. Há no máximo um anexo de problema e um de resolução por chamado. |
+| `ticket_history` | Status anterior, novo status, horário e autor da alteração. Referencia `tickets` e `users`. |
+| `agent_invites` | E-mail, hash do código, autor, validade e data de uso. |
+| `login_failures` | E-mail e horário das falhas que compõem a janela de tentativas. |
+
+Os anexos ficam como **BLOBs** no mesmo banco. A aplicação verifica extensão, conteúdo e tamanho das imagens PNG, JPG e JPEG, com limite de 5 MB e até 32.768 pixels por lado para gerar a prévia. O serviço libera a imagem somente a quem pode consultar o chamado. O backup do SQLite inclui os anexos. Proteja o banco e suas cópias com permissões do sistema operacional e teste a restauração.
+
+As senhas usam BCrypt com custo 12, mínimo de 12 caracteres e limite de 72 bytes em UTF-8. A sessão em memória expira em oito horas ou termina ao sair ou fechar a aplicação. O banco registra falhas e limita o login a cinco falhas por endereço ou quarenta no total em dez minutos. Os convites são aleatórios, associados ao e-mail e consumidos na mesma transação que cria a conta.
+
+</details>
+
+> [!IMPORTANT]
 > O SosDesk disponibiliza uma configuração de banco de dados demonstrativa para fins educacionais, testes e desenvolvimento local. Empresas ou desenvolvedores que desejarem replicar o projeto para utilização real deverão criar e configurar seu próprio banco de dados, integrá-lo ao SosDesk e estabelecer suas próprias credenciais, políticas de acesso, armazenamento de arquivos, backups e medidas de segurança.
 
-O ambiente demonstrativo roda em um único computador com uma fronteira de acesso definida pelo sistema operacional. A conta que consegue ler ou modificar o arquivo do banco tem acesso direto aos dados. Para uso empresarial com estações diferentes, coloque as operações e o banco em um serviço sob uma conta separada, com autenticação, autorização por requisição, TLS, auditoria, backups e políticas de retenção. O cadastro local valida a sintaxe e pode restringir o domínio, mas a verificação de que o e-mail pertence ao solicitante depende de uma integração corporativa.
+A conta do sistema operacional que acessa o arquivo SQLite tem acesso direto aos dados. Para operar em várias estações, hospede os serviços e o banco sob uma conta separada, com autorização por requisição, TLS, verificação de e-mail, auditoria, backups e políticas de retenção. Para conectar outro banco relacional, será preciso adaptar o JDBC, o SQL e as migrations. Mantenha credenciais, bancos locais, anexos reais e arquivos de configuração sensíveis fora do Git.
 
-### Consultar os dados da versão anterior
+## O que vem por aí?
 
-O comando `java -cp 'target/classes:target/dependency/*' SosDeskInterface --legado` abre a interface local anterior, com os arquivos em `~/.local/share/sosdesk/historico/` e `~/.local/share/sosdesk/ultimo-chamado`. Esse modo continua separado do banco e das contas. Os registros anteriores à autenticação não têm um identificador confiável de solicitante para serem associados automaticamente a uma conta.
+| Etapa | Situação |
+| --- | --- |
+| Exercício Java no terminal, interface Swing, login, perfis e histórico em SQLite | **Disponível** |
+| API interna para compartilhar a fila entre estações | **Próximo passo proposto** |
+| Gestão de contas, transferência de chamados e recuperação operacional | **Melhorias propostas para um piloto** |
 
-A versão gráfica salva cada novo chamado em `~/.local/share/sosdesk/historico/`, com uma cópia do anexo. O último chamado gravado pela versão anterior também aparece na lista, a partir do arquivo `~/.local/share/sosdesk/ultimo-chamado`. O histórico fica disponível ao reabrir a janela.
+## Como este projeto começou
 
-## Executar no terminal
+O SosDesk nasceu quando eu estava praticando `switch`, operador ternário e validação de entradas em Java, como estudante de Engenharia da Computação. A primeira versão era um menu com quatro opções no terminal. Ao planejar um chamado de ponta a ponta, passei a pensar também no que acontece quando a pessoa erra um campo, quando ela volta ao histórico ou quando dois atendentes tentam assumir o mesmo caso.
 
-Na raiz do repositório, compile e inicie o programa:
-
-```bash
-./mvnw compile
-java -cp target/classes SosDesk
-```
-
-Digite uma resposta por linha e pressione Enter. Exemplo de uma execução:
-
-```text
-================================
-       SOSDESK SYSTEM
-================================
-
-Selecione a categoria do problema:
-
-1 - Hardware
-2 - Software
-3 - Internet
-4 - Acesso e permissões
-
-Digite sua opção: 3
-
-Quantos funcionários foram afetados? 10
-
-================================
-       CHAMADO REGISTRADO
-================================
-
-Categoria: Internet
-Funcionários afetados: 10
-Prioridade: URGENTE
-Status: Aguardando atendimento
-```
-
-## Rodar os testes
-
-Na raiz do repositório, execute:
-
-```bash
-./mvnw test
-```
-
-Os testes JUnit cobrem o fluxo original, cadastro e autenticação, convites, autorização de chamados e anexos, persistência após reabrir o banco e concorrência no atendimento. Para simular os painéis Swing sem abrir janelas, use `./mvnw -Djava.awt.headless=true test`. O Maven grava os relatórios em `target/surefire-reports/`.
-
-## Código e conceitos praticados
-
-- [SosDesk.java](src/main/java/SosDesk.java) usa `Scanner` para ler a entrada, `switch` com `case`, `break` e `default` para selecionar a categoria e um ternário para definir a prioridade. A validação acontece antes do cálculo e da exibição do resumo.
-- [SosDeskInterface.java](src/main/java/SosDeskInterface.java) implementa o formulário e o resumo com Java Swing. As duas interfaces usam as mesmas [regras do chamado](src/main/java/RegrasDoChamado.java).
-- [SosDeskTest.java](src/test/java/SosDeskTest.java) usa JUnit 5 para exercitar o fluxo do terminal com diferentes entradas.
-- [pom.xml](pom.xml) define a compilação para Java 21 e as dependências de teste.
+A implementação teve apoio de IA a partir do planejamento e das decisões registradas no projeto. O [diário de desenvolvimento](DEVLOG.md) reúne os passos, os testes e as decisões que levaram do primeiro menu à aplicação atual.
