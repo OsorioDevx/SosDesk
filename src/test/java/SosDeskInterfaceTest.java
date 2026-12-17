@@ -16,6 +16,7 @@ import javax.imageio.ImageIO;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
@@ -37,7 +38,7 @@ class SosDeskInterfaceTest {
     @Test
     @Timeout(15)
     void validaFormularioEPermiteSubstituirOuRemoverOAnexo() throws Exception {
-        var arquivo = new ArquivoDeChamado(pasta.resolve("ultimo-chamado"));
+        var arquivo = new HistoricoDeChamados(pasta.resolve("ultimo-chamado"));
         var painel = naEdt(() -> new SosDeskInterface(arquivo));
         Path primeira = pasta.resolve("primeira.png");
         Path segunda = pasta.resolve("segunda.jpg");
@@ -67,7 +68,7 @@ class SosDeskInterfaceTest {
             descricao.setText("Conexão caiu.\nO roteador está ligado.");
             return null;
         });
-        assertNull(arquivo.carregar());
+        assertTrue(arquivo.listar().isEmpty());
 
         soltar(painel, primeira);
         soltar(painel, invalida);
@@ -83,8 +84,9 @@ class SosDeskInterfaceTest {
             assertTrue(exibe(painel, "URGENTE"));
             return null;
         });
-        assertEquals("segunda.jpg", arquivo.carregar().anexo().nome());
-        assertEquals("Marketing", arquivo.carregar().setor());
+        Chamado primeiroChamado = arquivo.listar().getFirst().carregar();
+        assertEquals("segunda.jpg", primeiroChamado.anexo().nome());
+        assertEquals("Marketing", primeiroChamado.setor());
 
         naEdt(() -> {
             var reaberto = new SosDeskInterface(arquivo);
@@ -93,16 +95,37 @@ class SosDeskInterfaceTest {
             assertTrue(componentes(reaberto).filter(JTextArea.class::isInstance).map(JTextArea.class::cast)
                     .anyMatch(campo -> campo.getText().equals("Conexão caiu.\nO roteador está ligado.")));
             botao(painel, "Remover").doClick(0);
+            lista(painel, "Seu setor (opcional)").setSelectedItem("Financeiro");
+            localizar(painel, JTextArea.class).setText("Conexão voltou.");
             botao(painel, "Registrar chamado").doClick(0);
             assertTrue(exibe(painel, "Sem anexo"));
+            assertTrue(exibe(painel, "Financeiro"));
+            assertTrue(exibe(painel, "Conexão voltou."));
             return null;
         });
-        assertNull(arquivo.carregar().anexo());
+        assertNull(arquivo.listar().getFirst().carregar().anexo());
+
+        Files.delete(segunda);
+        naEdt(() -> {
+            var reaberto = new SosDeskInterface(arquivo);
+            JList<?> historico = localizar(reaberto, JList.class);
+            assertEquals(2, historico.getModel().getSize());
+            assertEquals(0, historico.getSelectedIndex());
+            assertTrue(exibe(reaberto, "Financeiro"));
+            historico.setSelectedIndex(1);
+            assertTrue(exibe(reaberto, "Marketing"));
+            assertTrue(exibe(reaberto, "segunda.jpg"));
+            assertTrue(exibe(reaberto, "Conexão caiu.\nO roteador está ligado."));
+            historico.setSelectedIndex(0);
+            assertTrue(exibe(reaberto, "Sem anexo"));
+            assertTrue(exibe(reaberto, "Financeiro"));
+            return null;
+        });
     }
 
     @Test
     void permiteRegistrarSemInformarSetor() throws Exception {
-        var arquivo = new ArquivoDeChamado(pasta.resolve("ultimo-chamado"));
+        var arquivo = new HistoricoDeChamados(pasta.resolve("ultimo-chamado"));
         naEdt(() -> {
             var painel = new SosDeskInterface(arquivo);
             lista(painel, "Categoria").setSelectedIndex(3);
@@ -112,7 +135,7 @@ class SosDeskInterfaceTest {
             assertTrue(exibe(painel, "Não informado"));
             return null;
         });
-        assertNull(arquivo.carregar().setor());
+        assertNull(arquivo.listar().getFirst().carregar().setor());
     }
 
     private static void soltar(SosDeskInterface painel, Path caminho) throws Exception {

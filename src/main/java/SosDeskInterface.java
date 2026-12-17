@@ -14,12 +14,16 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.text.AttributedString;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -27,11 +31,13 @@ import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.ImageIcon;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.Scrollable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.TransferHandler;
@@ -53,6 +59,8 @@ public final class SosDeskInterface extends JPanel {
     private static final Color NORMAL = new Color(0x1B664C);
     private static final String TEXTO_DE_AJUDA = "Descreva brevemente o problema encontrado...";
     private static final String LIMITE_ATINGIDO = "A descrição deve ter até 500 caracteres.";
+    private static final DateTimeFormatter DATA_DO_CHAMADO = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
+            .withZone(ZoneId.systemDefault());
 
     private final JComboBox<String> categoria = new JComboBox<>(new String[]{
             "Selecione uma categoria", RegrasDoChamado.HARDWARE, RegrasDoChamado.SOFTWARE,
@@ -92,6 +100,9 @@ public final class SosDeskInterface extends JPanel {
     private final JButton remover = new JButton("Remover");
     private final JButton registrar = new JButton("Registrar chamado");
     private final JTextArea mensagem = new JTextArea(" ", 2, 24);
+    private final DefaultListModel<HistoricoDeChamados.Registro> registros = new DefaultListModel<>();
+    private final JList<HistoricoDeChamados.Registro> historico = new JList<>(registros);
+    private final JLabel mensagemHistorico = rotulo("Nenhum chamado registrado.", Font.PLAIN, 13, TEXTO_SECUNDARIO);
     private final JLabel categoriaRegistrada = rotulo("—", Font.BOLD, 16, TEXTO);
     private final JLabel setorRegistrado = rotulo("—", Font.BOLD, 16, TEXTO);
     private final JLabel quantidadeRegistrada = rotulo("—", Font.BOLD, 16, TEXTO);
@@ -99,11 +110,11 @@ public final class SosDeskInterface extends JPanel {
     private final JLabel statusRegistrado = rotulo("—", Font.BOLD, 16, TEXTO);
     private final JTextArea descricaoRegistrada = new JTextArea("—", 4, 24);
     private final JLabel anexoRegistrado = rotulo("—", Font.PLAIN, 13, TEXTO_SECUNDARIO);
-    private final ArquivoDeChamado arquivo;
+    private final HistoricoDeChamados arquivo;
     private AnexoImagem anexo;
     private boolean carregandoImagem;
 
-    SosDeskInterface(ArquivoDeChamado arquivo) {
+    SosDeskInterface(HistoricoDeChamados arquivo) {
         super(new BorderLayout(0, 20));
         this.arquivo = arquivo;
         setor.addItem("Selecione seu setor");
@@ -134,19 +145,19 @@ public final class SosDeskInterface extends JPanel {
         });
         atualizarCampos();
         try {
-            Chamado chamado = arquivo.carregar();
-            if (chamado != null) {
-                exibirResumo(chamado);
+            registros.addAll(arquivo.listar());
+            if (!registros.isEmpty()) {
+                historico.setSelectedIndex(0);
             }
         } catch (IOException e) {
-            mensagem.setText("Não foi possível abrir o último chamado salvo.");
+            mensagemHistorico.setText("Não foi possível abrir o histórico.");
         }
     }
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             Path caminho = Path.of(System.getProperty("user.home"), ".local", "share", "sosdesk", "ultimo-chamado");
-            SosDeskInterface interfaceGrafica = new SosDeskInterface(new ArquivoDeChamado(caminho));
+            SosDeskInterface interfaceGrafica = new SosDeskInterface(new HistoricoDeChamados(caminho));
             JFrame janela = new JFrame("SosDesk");
             janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             janela.setContentPane(interfaceGrafica);
@@ -190,7 +201,22 @@ public final class SosDeskInterface extends JPanel {
     }
 
     private JPanel criarResumo() {
-        JPanel resumo = criarCartao("Último chamado");
+        JPanel resumo = criarCartao("Histórico de chamados");
+        historico.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        historico.setVisibleRowCount(3);
+        historico.setFixedCellHeight(24);
+        var renderizadorDoChamado = new DefaultListCellRenderer();
+        historico.setCellRenderer((lista, registro, indice, selecionado, foco) -> {
+            String texto = DATA_DO_CHAMADO.format(registro.data()) + " · " + registro.categoria();
+            return renderizadorDoChamado.getListCellRendererComponent(lista, texto, indice, selecionado, foco);
+        });
+        historico.addListSelectionListener(evento -> {
+            if (!evento.getValueIsAdjusting()) {
+                consultarChamadoSelecionado();
+            }
+        });
+        adicionarCampo(resumo, "Chamados registrados", new JScrollPane(historico), historico, 80);
+        resumo.add(mensagemHistorico);
         adicionarCampo(resumo, "Categoria", categoriaRegistrada);
         adicionarCampo(resumo, "Setor", setorRegistrado);
         adicionarCampo(resumo, "Funcionários afetados", quantidadeRegistrada);
@@ -232,14 +258,44 @@ public final class SosDeskInterface extends JPanel {
             descricao.requestFocusInWindow();
             return;
         }
+        HistoricoDeChamados.Registro registro;
         try {
-            arquivo.salvar(chamado);
+            registro = arquivo.salvar(chamado);
         } catch (IOException e) {
             mensagem.setText("Não foi possível salvar o chamado. Tente novamente.");
             return;
         }
-        exibirResumo(chamado);
+        registros.add(0, registro);
+        historico.setSelectedIndex(0);
+        historico.ensureIndexIsVisible(0);
         mensagem.setText(" ");
+    }
+
+    private void consultarChamadoSelecionado() {
+        HistoricoDeChamados.Registro selecionado = historico.getSelectedValue();
+        if (selecionado == null) {
+            limparResumo();
+            return;
+        }
+        try {
+            exibirResumo(selecionado.carregar());
+            mensagemHistorico.setVisible(false);
+        } catch (IOException e) {
+            limparResumo();
+            mensagemHistorico.setText("Não foi possível abrir o chamado selecionado.");
+            mensagemHistorico.setVisible(true);
+        }
+    }
+
+    private void limparResumo() {
+        categoriaRegistrada.setText("—");
+        setorRegistrado.setText("—");
+        quantidadeRegistrada.setText("—");
+        prioridadeRegistrada.setForeground(TEXTO);
+        prioridadeRegistrada.setText("—");
+        statusRegistrado.setText("—");
+        descricaoRegistrada.setText("—");
+        exibirAnexo(anexoRegistrado, null, "—");
     }
 
     private void exibirResumo(Chamado chamado) {

@@ -30,7 +30,9 @@ Escolha a categoria, informe a quantidade e descreva o problema em até 500 cara
 
 A validação confere o conteúdo da imagem e limita as dimensões a 32.768 pixels por lado para gerar a prévia.
 
-O painel **Último chamado** exibe o setor, a descrição e o anexo junto com a categoria, a quantidade, a prioridade e o status. A versão gráfica salva o último registro em `~/.local/share/sosdesk/ultimo-chamado` e o carrega quando a janela é aberta novamente. O arquivo contém uma cópia do anexo.
+No painel **Histórico de chamados**, selecione um registro para consultar a categoria, o setor, a quantidade, a prioridade, o status, a descrição e a prévia do anexo. A lista começa pelo chamado mais recente.
+
+A versão gráfica salva cada novo chamado em `~/.local/share/sosdesk/historico/`, com uma cópia do anexo. O último chamado gravado pela versão anterior também aparece na lista, a partir do arquivo `~/.local/share/sosdesk/ultimo-chamado`. O histórico fica disponível ao reabrir a janela.
 
 ## Executar no terminal
 

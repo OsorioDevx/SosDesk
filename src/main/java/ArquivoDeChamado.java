@@ -17,6 +17,12 @@ final class ArquivoDeChamado {
         this.arquivo = arquivo.toAbsolutePath();
     }
 
+    String lerCategoria() throws IOException {
+        try (var entrada = new DataInputStream(Files.newInputStream(arquivo))) {
+            return entrada.readUTF();
+        }
+    }
+
     Chamado carregar() throws IOException {
         try (var entrada = new DataInputStream(Files.newInputStream(arquivo))) {
             String categoria = entrada.readUTF();
