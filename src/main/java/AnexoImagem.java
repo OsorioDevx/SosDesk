@@ -30,6 +30,10 @@ record AnexoImagem(String nome, byte[] conteudo, BufferedImage previa) {
     }
 
     static AnexoImagem validar(String nome, byte[] conteudo) throws IOException {
+        return validar(nome, conteudo, LARGURA_PREVIA, ALTURA_PREVIA);
+    }
+
+    static AnexoImagem validar(String nome, byte[] conteudo, int larguraPrevia, int alturaPrevia) throws IOException {
         String minusculo = nome.toLowerCase(Locale.ROOT);
         String formato;
         if (minusculo.endsWith(".png")) {
@@ -64,7 +68,7 @@ record AnexoImagem(String nome, byte[] conteudo, BufferedImage previa) {
                     throw new IOException("As dimensões da imagem são grandes demais para a prévia.");
                 }
                 var parametros = leitor.getDefaultReadParam();
-                int passo = Math.max(1, Math.max(largura / LARGURA_PREVIA, altura / ALTURA_PREVIA));
+                int passo = Math.max(1, Math.max(largura / larguraPrevia, altura / alturaPrevia));
                 parametros.setSourceSubsampling(passo, passo, 0, 0);
                 boolean[] avisoDeLeitura = {false};
                 leitor.addIIOReadWarningListener((origem, aviso) -> avisoDeLeitura[0] = true);
@@ -72,7 +76,7 @@ record AnexoImagem(String nome, byte[] conteudo, BufferedImage previa) {
                 if (avisoDeLeitura[0]) {
                     throw new IOException("A imagem está incompleta ou corrompida.");
                 }
-                return new AnexoImagem(nome, conteudo, reduzir(imagem));
+                return new AnexoImagem(nome, conteudo, reduzir(imagem, larguraPrevia, alturaPrevia));
             } finally {
                 leitor.dispose();
             }
@@ -91,9 +95,9 @@ record AnexoImagem(String nome, byte[] conteudo, BufferedImage previa) {
                 conteudo, conteudo.length - fimPng.length, conteudo.length, fimPng, 0, fimPng.length);
     }
 
-    private static BufferedImage reduzir(BufferedImage imagem) {
-        double escala = Math.min(1, Math.min((double) LARGURA_PREVIA / imagem.getWidth(),
-                (double) ALTURA_PREVIA / imagem.getHeight()));
+    private static BufferedImage reduzir(BufferedImage imagem, int larguraPrevia, int alturaPrevia) {
+        double escala = Math.min(1, Math.min((double) larguraPrevia / imagem.getWidth(),
+                (double) alturaPrevia / imagem.getHeight()));
         int largura = Math.max(1, (int) Math.round(imagem.getWidth() * escala));
         int altura = Math.max(1, (int) Math.round(imagem.getHeight() * escala));
         var previa = new BufferedImage(largura, altura, BufferedImage.TYPE_INT_ARGB);
