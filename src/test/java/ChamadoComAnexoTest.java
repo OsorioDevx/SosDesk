@@ -1,4 +1,5 @@
 import java.awt.image.BufferedImage;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,15 +25,15 @@ class ChamadoComAnexoTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "   ", "\n\t", "\u00a0"})
     void rejeitaDescricaoEmBranco(String descricao) {
-        assertThrows(IllegalArgumentException.class, () -> new Chamado("Internet", 10, descricao, null));
+        assertThrows(IllegalArgumentException.class, () -> new Chamado("Internet", "RH", 10, descricao, null));
     }
 
     @Test
     void contaCaracteresUnicodeEDefineOLimite() {
         String descricao = "🖥".repeat(499) + "\n";
         assertEquals(500, Chamado.contarCaracteres(descricao));
-        assertEquals(descricao, new Chamado("Internet", 10, descricao, null).descricao());
-        assertThrows(IllegalArgumentException.class, () -> new Chamado("Internet", 10, descricao + "a", null));
+        assertEquals(descricao, new Chamado("Internet", "RH", 10, descricao, null).descricao());
+        assertThrows(IllegalArgumentException.class, () -> new Chamado("Internet", "RH", 10, descricao + "a", null));
     }
 
     @ParameterizedTest
@@ -66,21 +67,43 @@ class ChamadoComAnexoTest {
 
         Path imagem = criarImagem(pasta.resolve("captura.png"), "png");
         AnexoImagem anexo = AnexoImagem.carregar(imagem);
-        arquivo.salvar(new Chamado("Hardware", 9, "Monitor apagado.\nO cabo está conectado.", anexo));
+        arquivo.salvar(new Chamado("Hardware", "Financeiro", 9, "Monitor apagado.\nO cabo está conectado.", anexo));
         Files.delete(imagem);
 
         Chamado salvo = new ArquivoDeChamado(destino).carregar();
         assertEquals("Hardware", salvo.categoria());
+        assertEquals("Financeiro", salvo.setor());
         assertEquals("NORMAL", salvo.prioridade());
         assertEquals("Monitor apagado.\nO cabo está conectado.", salvo.descricao());
         assertEquals("captura.png", salvo.anexo().nome());
         assertArrayEquals(anexo.conteudo(), salvo.anexo().conteudo());
 
-        arquivo.salvar(new Chamado("Internet", 10, "Sem acesso.", null));
+        arquivo.salvar(new Chamado("Internet", "Comercial", 10, "Sem acesso.", null));
         salvo = arquivo.carregar();
         assertEquals("URGENTE", salvo.prioridade());
         assertEquals("Sem acesso.", salvo.descricao());
+        assertEquals("Comercial", salvo.setor());
         assertNull(salvo.anexo());
+    }
+
+    @Test
+    void recuperaChamadoSalvoAntesDaInclusaoDoSetor() throws IOException {
+        Path destino = pasta.resolve("ultimo-chamado");
+        byte[] imagem = Files.readAllBytes(criarImagem(pasta.resolve("captura.png"), "png"));
+        try (var saida = new DataOutputStream(Files.newOutputStream(destino))) {
+            saida.writeUTF("Internet");
+            saida.writeInt(10);
+            saida.writeUTF("Sem conexão.");
+            saida.writeBoolean(true);
+            saida.writeUTF("captura.png");
+            saida.writeInt(imagem.length);
+            saida.write(imagem);
+        }
+
+        Chamado chamado = new ArquivoDeChamado(destino).carregar();
+        assertNull(chamado.setor());
+        assertEquals("Sem conexão.", chamado.descricao());
+        assertArrayEquals(imagem, chamado.anexo().conteudo());
     }
 
     private static Path criarImagem(Path caminho, String formato) throws IOException {

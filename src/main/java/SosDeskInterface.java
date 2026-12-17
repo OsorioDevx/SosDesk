@@ -58,6 +58,7 @@ public final class SosDeskInterface extends JPanel {
             "Selecione uma categoria", RegrasDoChamado.HARDWARE, RegrasDoChamado.SOFTWARE,
             RegrasDoChamado.INTERNET, RegrasDoChamado.ACESSO_E_PERMISSOES
     });
+    private final JComboBox<String> setor = new JComboBox<>();
     private final JTextField quantidade = new JTextField(18);
     private final JTextArea descricao = new JTextArea(4, 24) {
         @Override
@@ -92,6 +93,7 @@ public final class SosDeskInterface extends JPanel {
     private final JButton registrar = new JButton("Registrar chamado");
     private final JTextArea mensagem = new JTextArea(" ", 2, 24);
     private final JLabel categoriaRegistrada = rotulo("—", Font.BOLD, 16, TEXTO);
+    private final JLabel setorRegistrado = rotulo("—", Font.BOLD, 16, TEXTO);
     private final JLabel quantidadeRegistrada = rotulo("—", Font.BOLD, 16, TEXTO);
     private final JLabel prioridadeRegistrada = rotulo("—", Font.BOLD, 16, TEXTO);
     private final JLabel statusRegistrado = rotulo("—", Font.BOLD, 16, TEXTO);
@@ -104,6 +106,8 @@ public final class SosDeskInterface extends JPanel {
     SosDeskInterface(ArquivoDeChamado arquivo) {
         super(new BorderLayout(0, 20));
         this.arquivo = arquivo;
+        setor.addItem("Selecione seu setor");
+        Chamado.SETORES.forEach(setor::addItem);
         setBackground(FUNDO);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
         add(rotulo("SosDesk", Font.BOLD, 32, TEXTO), BorderLayout.NORTH);
@@ -148,7 +152,7 @@ public final class SosDeskInterface extends JPanel {
             janela.setContentPane(interfaceGrafica);
             janela.getRootPane().setDefaultButton(interfaceGrafica.registrar);
             janela.setMinimumSize(new Dimension(744, 430));
-            janela.setSize(820, 780);
+            janela.setSize(820, 820);
             janela.setLocationRelativeTo(null);
             janela.setVisible(true);
         });
@@ -157,6 +161,7 @@ public final class SosDeskInterface extends JPanel {
     private JPanel criarFormulario() {
         JPanel formulario = criarCartao("Novo chamado");
         adicionarCampo(formulario, "Categoria", categoria);
+        adicionarCampo(formulario, "Seu setor (opcional)", setor);
         adicionarCampo(formulario, "Funcionários afetados", quantidade);
         configurarDescricao();
         adicionarCampo(formulario, "Descrição do problema", rolarTexto(descricao), descricao, 78);
@@ -187,6 +192,7 @@ public final class SosDeskInterface extends JPanel {
     private JPanel criarResumo() {
         JPanel resumo = criarCartao("Último chamado");
         adicionarCampo(resumo, "Categoria", categoriaRegistrada);
+        adicionarCampo(resumo, "Setor", setorRegistrado);
         adicionarCampo(resumo, "Funcionários afetados", quantidadeRegistrada);
         adicionarCampo(resumo, "Prioridade", prioridadeRegistrada);
         adicionarCampo(resumo, "Status", statusRegistrado);
@@ -203,7 +209,6 @@ public final class SosDeskInterface extends JPanel {
             categoria.requestFocusInWindow();
             return;
         }
-
         int funcionariosAfetados;
         try {
             funcionariosAfetados = Integer.parseInt(quantidade.getText().strip());
@@ -219,7 +224,9 @@ public final class SosDeskInterface extends JPanel {
 
         Chamado chamado;
         try {
-            chamado = new Chamado((String) categoria.getSelectedItem(), funcionariosAfetados, descricao.getText(), anexo);
+            String setorInformado = setor.getSelectedIndex() > 0 ? (String) setor.getSelectedItem() : null;
+            chamado = new Chamado((String) categoria.getSelectedItem(), setorInformado,
+                    funcionariosAfetados, descricao.getText(), anexo);
         } catch (IllegalArgumentException e) {
             mensagem.setText(e.getMessage());
             descricao.requestFocusInWindow();
@@ -238,6 +245,7 @@ public final class SosDeskInterface extends JPanel {
     private void exibirResumo(Chamado chamado) {
         String prioridade = chamado.prioridade();
         categoriaRegistrada.setText(chamado.categoria());
+        setorRegistrado.setText(chamado.setor() == null ? "Não informado" : chamado.setor());
         quantidadeRegistrada.setText(Integer.toString(chamado.funcionariosAfetados()));
         prioridadeRegistrada.setText(prioridade);
         prioridadeRegistrada.setForeground("URGENTE".equals(prioridade) ? ERRO : NORMAL);

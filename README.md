@@ -26,11 +26,11 @@ Na raiz do repositório, execute os comandos abaixo em uma sessão com ambiente 
 java -cp target/classes SosDeskInterface
 ```
 
-Escolha a categoria, informe a quantidade e descreva o problema em até 500 caracteres. Você pode selecionar ou arrastar uma imagem PNG, JPG ou JPEG de até 5 MB para a área de anexo. Confira a prévia e, se precisar, remova ou substitua a imagem antes de clicar em **Registrar chamado**.
+Escolha a categoria, informe a quantidade e descreva o problema em até 500 caracteres. Se quiser, informe seu setor (RH, Financeiro, Administrativo, Marketing, Diretoria ou Comercial). Você pode selecionar ou arrastar uma imagem PNG, JPG ou JPEG de até 5 MB para a área de anexo. Confira a prévia e, se precisar, remova ou substitua a imagem antes de clicar em **Registrar chamado**.
 
 A validação confere o conteúdo da imagem e limita as dimensões a 32.768 pixels por lado para gerar a prévia.
 
-O painel **Último chamado** exibe a descrição e o anexo junto com a categoria, a quantidade, a prioridade e o status. A versão gráfica salva o último registro em `~/.local/share/sosdesk/ultimo-chamado` e o carrega quando a janela é aberta novamente. O arquivo contém uma cópia do anexo.
+O painel **Último chamado** exibe o setor, a descrição e o anexo junto com a categoria, a quantidade, a prioridade e o status. A versão gráfica salva o último registro em `~/.local/share/sosdesk/ultimo-chamado` e o carrega quando a janela é aberta novamente. O arquivo contém uma cópia do anexo.
 
 ## Executar no terminal
 

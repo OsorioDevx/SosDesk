@@ -10,6 +10,7 @@ import static java.nio.file.StandardCopyOption.ATOMIC_MOVE;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
 final class ArquivoDeChamado {
+    private static final int CAMPO_SETOR = 1;
     private final Path arquivo;
 
     ArquivoDeChamado(Path arquivo) {
@@ -32,7 +33,13 @@ final class ArquivoDeChamado {
                 entrada.readFully(conteudo);
                 anexo = AnexoImagem.validar(nome, conteudo);
             }
-            return new Chamado(categoria, quantidade, descricao, anexo);
+            // Os arquivos salvos antes do campo Setor terminam após o anexo.
+            int campo = entrada.read();
+            if (campo != -1 && campo != CAMPO_SETOR) {
+                throw new IOException("Campo de setor inválido no chamado salvo.");
+            }
+            String setor = campo == CAMPO_SETOR ? entrada.readUTF() : null;
+            return new Chamado(categoria, setor, quantidade, descricao, anexo);
         } catch (NoSuchFileException e) {
             return null;
         } catch (IllegalArgumentException e) {
@@ -54,6 +61,10 @@ final class ArquivoDeChamado {
                     saida.writeUTF(anexo.nome());
                     saida.writeInt(anexo.conteudo().length);
                     saida.write(anexo.conteudo());
+                }
+                if (chamado.setor() != null) {
+                    saida.writeByte(CAMPO_SETOR);
+                    saida.writeUTF(chamado.setor());
                 }
             }
             try {

@@ -49,9 +49,14 @@ class SosDeskInterfaceTest {
         naEdt(() -> {
             JTextArea descricao = localizar(painel, JTextArea.class);
             assertFalse(descricao.isEnabled());
-            localizar(painel, JComboBox.class).setSelectedIndex(3);
+            lista(painel, "Categoria").setSelectedIndex(3);
             assertTrue(descricao.isEnabled());
             localizar(painel, JTextField.class).setText("10");
+            JComboBox<?> setores = lista(painel, "Seu setor (opcional)");
+            assertEquals(7, setores.getItemCount());
+            assertEquals(List.of("RH", "Financeiro", "Administrativo", "Marketing", "Diretoria", "Comercial"),
+                    java.util.stream.IntStream.range(1, setores.getItemCount()).mapToObj(setores::getItemAt).toList());
+            setores.setSelectedItem("Marketing");
             descricao.setText("   ");
             botao(painel, "Registrar chamado").doClick(0);
             assertTrue(exibe(painel, "Informe uma descrição entre 1 e 500 caracteres."));
@@ -79,10 +84,12 @@ class SosDeskInterfaceTest {
             return null;
         });
         assertEquals("segunda.jpg", arquivo.carregar().anexo().nome());
+        assertEquals("Marketing", arquivo.carregar().setor());
 
         naEdt(() -> {
             var reaberto = new SosDeskInterface(arquivo);
             assertTrue(exibe(reaberto, "segunda.jpg"));
+            assertTrue(exibe(reaberto, "Marketing"));
             assertTrue(componentes(reaberto).filter(JTextArea.class::isInstance).map(JTextArea.class::cast)
                     .anyMatch(campo -> campo.getText().equals("Conexão caiu.\nO roteador está ligado.")));
             botao(painel, "Remover").doClick(0);
@@ -91,6 +98,21 @@ class SosDeskInterfaceTest {
             return null;
         });
         assertNull(arquivo.carregar().anexo());
+    }
+
+    @Test
+    void permiteRegistrarSemInformarSetor() throws Exception {
+        var arquivo = new ArquivoDeChamado(pasta.resolve("ultimo-chamado"));
+        naEdt(() -> {
+            var painel = new SosDeskInterface(arquivo);
+            lista(painel, "Categoria").setSelectedIndex(3);
+            localizar(painel, JTextField.class).setText("10");
+            localizar(painel, JTextArea.class).setText("Sem conexão.");
+            botao(painel, "Registrar chamado").doClick(0);
+            assertTrue(exibe(painel, "Não informado"));
+            return null;
+        });
+        assertNull(arquivo.carregar().setor());
     }
 
     private static void soltar(SosDeskInterface painel, Path caminho) throws Exception {
@@ -115,6 +137,12 @@ class SosDeskInterfaceTest {
     private static JButton botao(Container painel, String texto) {
         return componentes(painel).filter(JButton.class::isInstance).map(JButton.class::cast)
                 .filter(botao -> texto.equals(botao.getText())).findFirst().orElseThrow();
+    }
+
+    private static JComboBox<?> lista(Container painel, String titulo) {
+        return componentes(painel).filter(JLabel.class::isInstance).map(JLabel.class::cast)
+                .filter(rotulo -> titulo.equals(rotulo.getText()) && rotulo.getLabelFor() instanceof JComboBox<?>)
+                .map(rotulo -> (JComboBox<?>) rotulo.getLabelFor()).findFirst().orElseThrow();
     }
 
     private static <T> T localizar(Container painel, Class<T> tipo) {
