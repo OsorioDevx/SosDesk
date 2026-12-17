@@ -78,3 +78,15 @@ A interface Swing ganhou uma lista com a data e a categoria de cada chamado, do 
 O histórico reutiliza o formato de gravação existente. Cada novo chamado é salvo em um arquivo `.chamado` próprio em `~/.local/share/sosdesk/historico/`, com uma cópia do anexo. O arquivo `ultimo-chamado` da versão anterior é incluído na lista como o registro mais antigo disponível. Naquela versão, sucessivos registros sobrescreviam o mesmo arquivo, então só o último chamado gravado antes da atualização pode ser consultado.
 
 Os testes confirmaram a ordem dos registros após reabrir a aplicação, a leitura do chamado da versão anterior e a consulta dos demais chamados quando um arquivo está corrompido. O teste da interface em modo *headless* alternou entre dois registros e conferiu a descrição, o setor e o anexo de cada um, inclusive após excluir a imagem original de um deles. Na atualização deste diário, os **39 testes JUnit passaram**, com zero falhas, zero erros e zero ignorados. Commit da implementação `75236e0`.
+
+## Redesign da interface Swing
+
+O redesign foi desenvolvido na branch `redesign`. A primeira versão partiu da paleta descrita no pedido. Quando a imagem de referência chegou, a tela de cadastro ganhou um cabeçalho com a marca SosDesk em destaque, um headset violeta preenchido e um gradiente entre violeta e azul em “Desk”. A interface manteve o fundo azul-marinho, com iluminação suave nos cabeçalhos e ícones maiores nos cartões de categoria.
+
+O menu lateral separa **Novo chamado** de **Histórico**. Os cartões passaram a servir como controles de seleção da categoria. Ao registrar um chamado, a janela abre o histórico com o novo registro selecionado e uma confirmação. Se o usuário volta ao formulário, os valores preenchidos continuam disponíveis. O histórico mantém o setor, a descrição, a prévia do anexo e os indicadores de prioridade e status.
+
+As cores, fontes, espaçamentos e estilos reutilizáveis foram centralizados em [TemaSosDesk.java](src/main/java/TemaSosDesk.java), e os ícones em [IconeSosDesk.java](src/main/java/IconeSosDesk.java). A implementação usou Java Swing e Java 2D. As regras de negócio e o formato de armazenamento foram preservados. Commit da implementação `9f78472`.
+
+Na primeira verificação visual em modo *headless*, a janela estreita comprimia os cartões ao mudar de quatro para duas colunas. O cálculo do layout foi ajustado para refazer a grade antes de distribuir o espaço. O teste de redimensionamento verificou a mudança de `1120` para `744` pixels, a altura dos cartões e a preservação da categoria selecionada.
+
+O Maven executou **40 testes JUnit**, com zero falhas, zero erros e zero ignorados. A suíte verificou o terminal, a validação e a persistência dos chamados, o histórico e a interface Swing, incluindo navegação, anexos e redimensionamento. As telas de cadastro e histórico também foram conferidas em imagens renderizadas a partir dos componentes Swing.
